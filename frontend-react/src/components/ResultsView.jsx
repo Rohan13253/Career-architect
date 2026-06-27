@@ -1,18 +1,75 @@
-import React from 'react';
-import { Rocket, Code2, Brain, Zap, CheckCircle2, Github, XCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { Rocket, Code2, Brain, Zap, CheckCircle2, Github, XCircle, Download } from 'lucide-react';
 import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Legend, ResponsiveContainer } from 'recharts';
 import ScoreGauge from './ScoreGauge';
 
 // ✅ Removed 'resetUpload' and 'navigate' props as they are handled in Dashboard header now
 export default function ResultsView({ data, onViewProjects }) {
+  // 1. Add the state for the loading spinner
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  // 2. Add the download logic
+  const handlePdfDownload = async () => {
+    setIsDownloading(true);
+    try {
+      const response = await fetch('http://localhost:8080/api/v1/export/pdf', {
+        method: 'GET',
+      });
+
+      if (!response.ok) throw new Error('Network response was not ok');
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'CareerArchitect_Report.pdf');
+      document.body.appendChild(link);
+      
+      link.click();
+      link.parentNode.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading the PDF:', error);
+      alert("Failed to download the PDF. Please ensure the backend is running.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <div className="dashboard-results-view">
       <main className="results-main">
         
-        {/* ✅ CLEAN HEADER: No buttons, just the title */}
-        <div className="results-header" style={{ marginBottom: '2rem' }}>
-          <h2 className="results-title">Career Analysis Complete</h2>
-          <p className="results-subtitle">Here's your personalized career roadmap</p>
+        {/* ✅ UPDATED HEADER: Now uses flexbox to put the button on the far right */}
+        <div className="results-header" style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h2 className="results-title">Career Analysis Complete</h2>
+            <p className="results-subtitle">Here's your personalized career roadmap</p>
+          </div>
+          
+          {/* 3. The Download Button injected here! */}
+          <button
+            onClick={handlePdfDownload}
+            disabled={isDownloading}
+            className={`flex items-center justify-center gap-2 px-4 py-2 rounded-md font-semibold text-white transition-all 
+              ${isDownloading ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg'}`
+            }
+          >
+            {isDownloading ? (
+              <>
+                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Generating PDF...
+              </>
+            ) : (
+              <>
+                <Download size={18} />
+                Download PDF Report
+              </>
+            )}
+          </button>
         </div>
 
         {/* Score Banner */}
